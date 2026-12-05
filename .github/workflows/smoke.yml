@@ -1,0 +1,34 @@
+name: windows-smoke
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  smoke:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: OS info
+        shell: pwsh
+        run: |
+          $PSVersionTable
+          Get-ComputerInfo | Select-Object WindowsProductName, WindowsVersion, OsArchitecture, CsProcessors, TotalPhysicalMemory | Format-List
+          systeminfo | Select-String "OS Name","OS Version","System Type","Total Physical Memory"
+      - name: Toolchain
+        shell: pwsh
+        run: |
+          git --version
+          python --version
+          node --version
+          Write-Host "PowerShell edition: $($PSVersionTable.PSEdition) $($PSVersionTable.PSVersion)"
+      - name: Run smoke script
+        shell: pwsh
+        run: |
+          $out = "SMOKE-OK windows-latest $(Get-Date -Format o) runner=$env:RUNNER_OS arch=$env:PROCESSOR_ARCHITECTURE"
+          $out | Out-File -FilePath smoke-result.txt -Encoding utf8
+          Get-Content smoke-result.txt
+          if ((Get-Content smoke-result.txt) -notmatch "SMOKE-OK") { throw "smoke script failed" }
+      - name: Upload result
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-result
+          path: smoke-result.txt
